@@ -36,7 +36,7 @@ const Projects = ({ onBack, onSelectProject }) => {
   const { darkMode, playHoverSound } = useTheme()
 
   return (
-    <section className="max-w-8xl mx-auto">
+    <section className="max-w-8xl">
       {onBack && (
         <button
           type="button"
@@ -58,7 +58,7 @@ const Projects = ({ onBack, onSelectProject }) => {
           <article
             key={project.id}
             onClick={() => onSelectProject?.(project)}  
-            className={`group pl-20 overflow-hidden flex sm:pt-8 sm:px-8 pb-0 transition ${
+            className={`group pl-20  pp:pl-0 overflow-hidden flex pp:flex-col sm:pt-8 pb-0 transition ${
               darkMode
                 ? ' border border-zinc-800'
                 : 'bg-white/50 border border-zinc-200'
