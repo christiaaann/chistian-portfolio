@@ -3,6 +3,215 @@
 @tailwind utilities;
 
 body {
-  background-color: #0a0a0a;
-  color: #f5f5f5;
+  /* background-color: #0a0a0a; */
+  /* color: #f5f5f5; */
 }
+
+
+@property --angle-1 {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -75deg;
+}
+
+@property --angle-2 {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -45deg;
+}
+
+:root {
+  --anim--hover-time: 400ms;
+  --anim--hover-ease: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Wrapper para sa dock at shadow */
+.glass-dock-wrap {
+  position: relative;
+  z-index: 2;
+  border-radius: 1.35rem;
+  background: transparent;
+  transition: all var(--anim--hover-time) var(--anim--hover-ease);
+}
+
+/* Ambient blurred shadow sa ilalim ng glass */
+.glass-dock-shadow {
+  --shadow-cuttoff-fix: 2em;
+  position: absolute;
+  width: calc(100% + var(--shadow-cuttoff-fix));
+  height: calc(100% + var(--shadow-cuttoff-fix));
+  top: calc(0% - var(--shadow-cuttoff-fix) / 2);
+  left: calc(0% - var(--shadow-cuttoff-fix) / 2);
+  filter: blur(clamp(4px, 0.4em, 14px));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.glass-dock-shadow::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: 1.35rem;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.06));
+  width: calc(100% - var(--shadow-cuttoff-fix) - 0.25em);
+  height: calc(100% - var(--shadow-cuttoff-fix) - 0.25em);
+  top: calc(var(--shadow-cuttoff-fix) - 0.6em);
+  left: calc(var(--shadow-cuttoff-fix) - 0.875em);
+  padding: 0.125em;
+  box-sizing: border-box;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: all var(--anim--hover-time) var(--anim--hover-ease);
+  opacity: 1;
+}
+
+/* Main Liquid Glass Container */
+.glass-dock {
+  --border-width: 1.5px;
+  position: relative;
+  z-index: 3;
+  border-radius: 1.35rem;
+  background: linear-gradient(
+    -75deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.38),
+    rgba(255, 255, 255, 0.12)
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.04),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.65),
+    0 8px 20px -4px rgba(0, 0, 0, 0.12),
+    0 0 2px 3px inset rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  transition: all var(--anim--hover-time) var(--anim--hover-ease);
+}
+
+/* Diagonal Glass Specular Reflection Overlay */
+.glass-dock::before {
+  content: "";
+  display: block;
+  position: absolute;
+  width: calc(100% - var(--border-width));
+  height: calc(100% - var(--border-width));
+  top: calc(0% + var(--border-width) / 2);
+  left: calc(0% + var(--border-width) / 2);
+  box-sizing: border-box;
+  border-radius: 1.35rem;
+  overflow: clip;
+  /* background: linear-gradient(
+    var(--angle-2),
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 40% 50%,
+    rgba(255, 255, 255, 0) 55%
+  ); */
+  z-index: 4;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  background-size: 200% 200%;
+  background-position: 0% 50%;
+  background-repeat: no-repeat;
+  transition:
+    background-position calc(var(--anim--hover-time) * 1.25) var(--anim--hover-ease),
+    --angle-2 calc(var(--anim--hover-time) * 1.25) var(--anim--hover-ease);
+}
+
+
+
+/* Conic Metallic/Glass Rim Border */
+.glass-dock::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 1.35rem;
+  width: calc(100% + var(--border-width));
+  height: calc(100% + var(--border-width));
+  top: calc(0% - var(--border-width) / 2);
+  left: calc(0% - var(--border-width) / 2);
+  padding: var(--border-width);
+  box-sizing: border-box;
+  background:
+    conic-gradient(
+      from var(--angle-1) at 50% 50%,
+      rgba(0, 0, 0, 0.35),
+      rgba(0, 0, 0, 0) 8% 38%,
+      rgba(0, 0, 0, 0.35) 50%,
+      rgba(0, 0, 0, 0) 62% 92%,
+      rgba(0, 0, 0, 0.35)
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.4));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  transition:
+    all var(--anim--hover-time) var(--anim--hover-ease),
+    --angle-1 500ms ease;
+  box-shadow: inset 0 0 0 calc(var(--border-width) / 2) rgba(255, 255, 255, 0.6);
+}
+
+.glass-dock:hover::after {
+  --angle-1: -125deg;
+}
+
+/* Pill modifier para sa top nav */
+.glass-pill,
+.glass-pill::before,
+.glass-pill::after {
+  border-radius: 999vw;
+}
+
+
+
+
+@keyframes bubblePopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-bubble-pop {
+  animation: bubblePopIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+
+@keyframes slideFromRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slideFromLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-slide-right {
+  will-change: transform, opacity;
+  animation: slideFromRight 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-left {
+  will-change: transform, opacity;
+  animation: slideFromLeft 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+
+

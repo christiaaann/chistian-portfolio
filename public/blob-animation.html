@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blob Character Animation</title>
+<meta name="claude:search" content="A pure CSS animation of a small black blob character with two eyes. It blinks, gives a small egg wobble and shrinks and pops back. Its eyes glance while someone types and look up while it thinks.">
+<style>
+
+*{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f4f1;--ink:#0c0c0e;--eye:#fff;--dot:#2e8cf0;--s-dot:polygon(56.9% 50.0%, 56.8% 50.9%, 56.6% 51.8%, 56.4% 52.6%, 56.0% 53.4%, 55.5% 54.2%, 54.9% 54.9%, 54.2% 55.5%, 53.4% 56.0%, 52.6% 56.4%, 51.8% 56.6%, 50.9% 56.8%, 50.0% 56.9%, 49.1% 56.8%, 48.2% 56.6%, 47.4% 56.4%, 46.6% 56.0%, 45.8% 55.5%, 45.1% 54.9%, 44.5% 54.2%, 44.0% 53.4%, 43.6% 52.6%, 43.4% 51.8%, 43.2% 50.9%, 43.1% 50.0%, 43.2% 49.1%, 43.4% 48.2%, 43.6% 47.4%, 44.0% 46.6%, 44.5% 45.8%, 45.1% 45.1%, 45.8% 44.5%, 46.6% 44.0%, 47.4% 43.6%, 48.2% 43.4%, 49.1% 43.2%, 50.0% 43.1%, 50.9% 43.2%, 51.8% 43.4%, 52.6% 43.6%, 53.4% 44.0%, 54.2% 44.5%, 54.9% 45.1%, 55.5% 45.8%, 56.0% 46.6%, 56.4% 47.4%, 56.6% 48.2%, 56.8% 49.1%);--s-circle:polygon(87.5% 50.0%, 87.2% 54.9%, 86.2% 59.7%, 84.6% 64.4%, 82.5% 68.7%, 79.8% 72.8%, 76.5% 76.5%, 72.8% 79.8%, 68.7% 82.5%, 64.4% 84.6%, 59.7% 86.2%, 54.9% 87.2%, 50.0% 87.5%, 45.1% 87.2%, 40.3% 86.2%, 35.6% 84.6%, 31.3% 82.5%, 27.2% 79.8%, 23.5% 76.5%, 20.2% 72.8%, 17.5% 68.7%, 15.4% 64.4%, 13.8% 59.7%, 12.8% 54.9%, 12.5% 50.0%, 12.8% 45.1%, 13.8% 40.3%, 15.4% 35.6%, 17.5% 31.3%, 20.2% 27.2%, 23.5% 23.5%, 27.2% 20.2%, 31.3% 17.5%, 35.6% 15.4%, 40.3% 13.8%, 45.1% 12.8%, 50.0% 12.5%, 54.9% 12.8%, 59.7% 13.8%, 64.4% 15.4%, 68.7% 17.5%, 72.8% 20.2%, 76.5% 23.5%, 79.8% 27.2%, 82.5% 31.3%, 84.6% 35.6%, 86.2% 40.3%, 87.2% 45.1%);--s-egg:polygon(87.5% 50.0%, 87.8% 55.0%, 87.3% 60.0%, 86.0% 64.9%, 84.0% 69.6%, 81.1% 73.9%, 77.6% 77.6%, 73.6% 80.7%, 69.2% 83.2%, 64.6% 85.1%, 59.8% 86.5%, 54.9% 87.2%, 50.0% 87.5%, 45.1% 87.2%, 40.2% 86.5%, 35.4% 85.1%, 30.8% 83.2%, 26.4% 80.7%, 22.4% 77.6%, 18.9% 73.9%, 16.0% 69.6%, 14.0% 64.9%, 12.7% 60.0%, 12.2% 55.0%, 12.5% 50.0%, 13.4% 45.2%, 14.8% 40.6%, 16.7% 36.2%, 19.0% 32.1%, 21.6% 28.2%, 24.6% 24.6%, 28.0% 21.4%, 31.8% 18.4%, 35.9% 16.0%, 40.4% 14.1%, 45.1% 12.9%, 50.0% 12.5%, 54.9% 12.9%, 59.6% 14.1%, 64.1% 16.0%, 68.2% 18.4%, 72.0% 21.4%, 75.4% 24.6%, 78.4% 28.2%, 81.0% 32.1%, 83.3% 36.2%, 85.2% 40.6%, 86.6% 45.2%);}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131316;--ink:#f1f1ee;--eye:#131316}}
+:root[data-theme="dark"]{--bg:#131316;--ink:#f1f1ee;--eye:#131316}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:transparent;display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.stage{position:relative;width:320px;height:320px}
+.char{position:absolute;inset:0}
+.body{position:absolute;inset:0;background:var(--ink);clip-path:var(--s-circle);animation:morph 22s ease-in-out infinite}
+.eye{position:absolute;left:50%;top:50%;width:24px;height:50px;margin:-25px 0 0 -12px;border-radius:12px;background:var(--eye)}
+.eye.l{animation:eyeL 22s ease-in-out infinite}
+.eye.r{animation:eyeR 22s ease-in-out infinite}
+.typing .body{animation:typeBody 3.6s ease-in-out infinite}
+.typing .eye.l{animation:typeEyeL 6s ease-in-out infinite}
+.typing .eye.r{animation:typeEyeR 6s ease-in-out infinite}
+.thinking .char{animation:tilt 2.6s ease-in-out infinite}
+.thinking .body{animation:none}
+.thinking .eye.l{animation:thinkEyeL 3.2s ease-in-out infinite}
+.thinking .eye.r{animation:thinkEyeR 3.2s ease-in-out infinite}
+.cute .body{animation:cuteBody 1.6s ease-out}
+.cute .char{animation:cuteWiggle 1.6s ease-out}
+.cute .eye.l{animation:cuteEyeL 1.6s ease-out}
+.cute .eye.r{animation:cuteEyeR 1.6s ease-out}
+.heart{position:absolute;left:50%;top:50%;margin:-14px 0 0 -12px;font-size:26px;line-height:1;color:#ff5f8f;opacity:0;pointer-events:none}
+.cute .heart{animation:heartUp 1.6s ease-out var(--d,0s) both}
+.blush{position:absolute;left:50%;top:50%;width:18px;height:10px;margin:-5px 0 0 -9px;border-radius:50%;background:#ff8fb1;opacity:0;pointer-events:none}
+.cute .blush{animation:cuteBlush 1.6s ease-out both}
+.star{position:absolute;left:50%;top:50%;margin:-12px 0 0 -12px;font-size:22px;line-height:1;color:#ffd166;opacity:0;pointer-events:none}
+.cute .star{animation:starPop 1.6s ease-out var(--d,0s) both}
+@keyframes tilt{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes cuteBody{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(6px) scale(1.2,.8)}35%{transform:translateY(-22px) scale(.85,1.18)}55%{transform:translateY(-6px) scale(1.05,.95)}75%{transform:translateY(0) scale(.98,1.02)}}
+@keyframes cuteEyeL{0%,100%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}15%{transform:translate(-34px,-10px) rotate(12deg) scale(1.1,.9)}35%{transform:translate(-34px,-38px) rotate(12deg) scale(1.6,.18)}55%{transform:translate(-34px,-22px) rotate(12deg) scale(1.6,.18)}75%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}}
+@keyframes cuteEyeR{0%,100%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}15%{transform:translate(34px,-10px) rotate(12deg) scale(1.1,.9)}35%{transform:translate(34px,-38px) rotate(12deg) scale(1.6,.18)}55%{transform:translate(34px,-22px) rotate(12deg) scale(1.6,.18)}75%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}}
+@keyframes heartUp{0%{opacity:0;transform:translate(var(--hx),30px) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(var(--hx),-90px) scale(1.1)}}
+@keyframes cuteWiggle{0%,100%{transform:rotate(0deg)}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
+@keyframes cuteBlush{0%,100%{opacity:0;transform:translate(var(--bx),4px) scale(.4)}20%{opacity:1;transform:translate(var(--bx),10px) scale(1)}35%{opacity:1;transform:translate(var(--bx),-18px) scale(1)}55%{opacity:1;transform:translate(var(--bx),-2px) scale(1)}75%{opacity:1;transform:translate(var(--bx),4px) scale(1)}90%{opacity:0;transform:translate(var(--bx),4px) scale(1)}}
+@keyframes starPop{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(0) rotate(0deg)}30%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1.2) rotate(45deg)}65%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1) rotate(90deg)}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(0) rotate(180deg)}}
+@keyframes typeBody{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+@keyframes typeEyeL{0%,100%{transform:translate(-34px,-10px) rotate(12deg) scale(1,1)}25%{transform:translate(-40px,-6px) rotate(12deg) scale(1,1)}50%{transform:translate(-34px,-10px) rotate(12deg) scale(1,.1)}55%{transform:translate(-34px,-10px) rotate(12deg) scale(1,1)}75%{transform:translate(-28px,-6px) rotate(12deg) scale(1,1)}}
+@keyframes typeEyeR{0%,100%{transform:translate(34px,-10px) rotate(12deg) scale(1,1)}25%{transform:translate(40px,-6px) rotate(12deg) scale(1,1)}50%{transform:translate(34px,-10px) rotate(12deg) scale(1,.1)}55%{transform:translate(34px,-10px) rotate(12deg) scale(1,1)}75%{transform:translate(28px,-6px) rotate(12deg) scale(1,1)}}
+@keyframes thinkEyeL{0%,100%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}20%{transform:translate(-40px,-26px) rotate(12deg) scale(1,1)}40%{transform:translate(-30px,-26px) rotate(12deg) scale(1,1)}55%{transform:translate(-30px,-26px) rotate(12deg) scale(1,.1)}60%{transform:translate(-30px,-26px) rotate(12deg) scale(1,1)}80%{transform:translate(-36px,-22px) rotate(12deg) scale(1,1)}}
+@keyframes thinkEyeR{0%,100%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}20%{transform:translate(40px,-26px) rotate(12deg) scale(1,1)}40%{transform:translate(30px,-26px) rotate(12deg) scale(1,1)}55%{transform:translate(30px,-26px) rotate(12deg) scale(1,.1)}60%{transform:translate(30px,-26px) rotate(12deg) scale(1,1)}80%{transform:translate(36px,-22px) rotate(12deg) scale(1,1)}}
+@keyframes morph{0.00%{clip-path:var(--s-circle)}54.09%{clip-path:var(--s-circle)}56.82%{clip-path:var(--s-dot)}58.18%{clip-path:var(--s-dot)}59.55%{clip-path:var(--s-circle)}64.55%{clip-path:var(--s-circle)}65.91%{clip-path:var(--s-egg)}67.73%{clip-path:var(--s-circle)}92.73%{clip-path:var(--s-circle)}97.27%{clip-path:var(--s-dot)}100.00%{clip-path:var(--s-circle)}}@keyframes eyeL{0.00%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}5.91%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}6.36%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}7.05%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}7.73%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}10.45%{transform:translate(-34px,-10px) rotate(0deg) scale(1.9,0.2)}11.82%{transform:translate(-34px,-10px) rotate(0deg) scale(1.9,0.2)}13.18%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}22.73%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}23.18%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}23.86%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}24.55%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}37.27%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}37.73%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}38.41%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}39.09%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}52.27%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}53.64%{transform:translate(-34px,0px) rotate(0deg) scale(0,0)}58.64%{transform:translate(-34px,0px) rotate(0deg) scale(0,0)}60.00%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}71.82%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}72.27%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}72.95%{transform:translate(-34px,-16px) rotate(12deg) scale(1,0.1)}73.64%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}83.64%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}84.09%{transform:translate(-34px,-10px) rotate(0deg) scale(1.9,0.2)}85.00%{transform:translate(-34px,-10px) rotate(0deg) scale(1.9,0.2)}85.91%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}90.00%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}91.82%{transform:translate(-34px,0px) rotate(0deg) scale(0,0)}97.27%{transform:translate(-34px,0px) rotate(0deg) scale(0,0)}100.00%{transform:translate(-34px,-16px) rotate(12deg) scale(1,1)}}@keyframes eyeR{0.00%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}5.91%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}6.36%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}7.05%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}7.73%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}10.45%{transform:translate(34px,-10px) rotate(0deg) scale(1.9,0.2)}11.82%{transform:translate(34px,-10px) rotate(0deg) scale(1.9,0.2)}13.18%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}22.73%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}23.18%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}23.86%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}24.55%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}37.27%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}37.73%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}38.41%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}39.09%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}52.27%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}53.64%{transform:translate(34px,0px) rotate(0deg) scale(0,0)}58.64%{transform:translate(34px,0px) rotate(0deg) scale(0,0)}60.00%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}71.82%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}72.27%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}72.95%{transform:translate(34px,-16px) rotate(12deg) scale(1,0.1)}73.64%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}83.64%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}84.09%{transform:translate(34px,-10px) rotate(0deg) scale(1.9,0.2)}85.00%{transform:translate(34px,-10px) rotate(0deg) scale(1.9,0.2)}85.91%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}90.00%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}91.82%{transform:translate(34px,0px) rotate(0deg) scale(0,0)}97.27%{transform:translate(34px,0px) rotate(0deg) scale(0,0)}100.00%{transform:translate(34px,-16px) rotate(12deg) scale(1,1)}}
+
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="char"><div class="body"></div><i class="eye l"></i><i class="eye r"></i><i class="blush" style="--bx:-58px"></i><i class="blush" style="--bx:58px"></i></div>
+<i class="heart" style="--hx:-60px;--d:0s">&#9829;</i><i class="heart" style="--hx:0px;--d:.15s">&#9829;</i><i class="heart" style="--hx:60px;--d:.3s">&#9829;</i><i class="heart" style="--hx:-95px;--d:.45s">&#9829;</i><i class="heart" style="--hx:95px;--d:.5s">&#9829;</i><i class="star" style="--sx:-110px;--sy:-80px;--d:.1s">&#10022;</i><i class="star" style="--sx:110px;--sy:-60px;--d:.25s">&#10022;</i><i class="star" style="--sx:0px;--sy:-130px;--d:.4s">&#10022;</i>
+</div>
+<script>
+window.addEventListener("message", function (e) {
+  if (e.origin !== location.origin || !e.data || e.data.type !== "mode") return;
+  var c = document.documentElement.classList;
+  c.remove("typing", "thinking");
+  if (e.data.value === "typing" || e.data.value === "thinking") c.add(e.data.value);
+});
+var cuteTimer;
+document.addEventListener("click", function () {
+  var root = document.documentElement;
+  root.classList.remove("cute");
+  void root.offsetWidth;
+  root.classList.add("cute");
+  clearTimeout(cuteTimer);
+  cuteTimer = setTimeout(function () { root.classList.remove("cute"); }, 1700);
+});
+</script>
+</body>
+</html>
