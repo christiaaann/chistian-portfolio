@@ -58,6 +58,8 @@ const BIG = 4000; // haba ng walls para walang makalusot
 const PAD = 3; // puwang sa pagitan ng mga tag (px)
 const TILT = 0.55; // pinakamalaking anggulo ng tag sa simula (~31°)
 const SPAWN_DELAY = 400; // ms bago bumagsak ang cluster
+const SHAKE_THRESHOLD = 12; // m/s², linear acceleration (walang gravity). Bawasan (hal. 8) kung mahina pa rin
+const SHAKE_COOLDOWN = 350; // ms sa pagitan ng dalawang shake kick
 const BODY = { restitution: 0.45, friction: 0.3, frictionAir: 0.02, density: 0.002 };
 const WALL_OPTS = { isStatic: true, restitution: 0.5, friction: 0.4 };
 
@@ -270,40 +272,82 @@ function setupPhysics(container) {
   let winY = window.screenY;
   let lastWinKick = 0;
 
-  // Mobile shake: batay sa biglang pagbabago ng acceleration
-  let lastAcc = null;
-  let lastMotionKick = 0;
+  // Mobile shake: gamit ang linear acceleration (walang gravity) para hindi apektado ng pag-ikot ng phone.
+  // Sinusukat ang lakas ng buong galaw, hindi ang pagbabago sa pagitan ng dalawang sample,
+  // kaya gumagana kahit iba ang sampling rate ng bawat phone.
+  let lastShake = 0;
+  let lowG = null; // para lang sa fallback kapag walang linear acceleration ang device
+
   const onMotion = (e) => {
-    const a = e.accelerationIncludingGravity;
-    if (!a) return;
-    const cur = { x: a.x || 0, y: a.y || 0, z: a.z || 0 };
-    if (lastAcc) {
-      const dx = cur.x - lastAcc.x;
-      const dy = cur.y - lastAcc.y;
-      const dz = cur.z - lastAcc.z;
-      const force = Math.hypot(dx, dy, dz);
-      const now = performance.now();
-      if (force > 12 && now - lastMotionKick > 300) {
-        lastMotionKick = now;
-        kick(clamp(dx * 0.6, -14, 14), -(4 + Math.min(force, 20) * 0.3));
-      }
+    let x = 0;
+    let y = 0;
+    let z = 0;
+
+    const lin = e.acceleration;
+    if (lin && lin.x != null) {
+      x = lin.x;
+      y = lin.y || 0;
+      z = lin.z || 0;
+    } else {
+      // Fallback: tanggalin ang gravity gamit ang low-pass filter
+      const g = e.accelerationIncludingGravity;
+      if (!g) return;
+      const gx = g.x || 0;
+      const gy = g.y || 0;
+      const gz = g.z || 0;
+      lowG = lowG ?? { x: gx, y: gy, z: gz };
+      const k = 0.85;
+      lowG = {
+        x: k * lowG.x + (1 - k) * gx,
+        y: k * lowG.y + (1 - k) * gy,
+        z: k * lowG.z + (1 - k) * gz,
+      };
+      x = gx - lowG.x;
+      y = gy - lowG.y;
+      z = gz - lowG.z;
     }
-    lastAcc = cur;
+
+    const force = Math.hypot(x, y, z);
+    const now = performance.now();
+    if (force > SHAKE_THRESHOLD && now - lastShake > SHAKE_COOLDOWN) {
+      lastShake = now;
+      const power = clamp(force / 40, 0, 1); // mas malakas ang shake, mas mataas ang talon
+      kick(clamp(x * 0.5, -12, 12), -(5 + power * 7));
+    }
   };
 
-  // iOS kailangan ng permission galing sa user gesture
+  // iOS kailangan ng permission galing sa user gesture (tap). Sa Android, hindi na kailangan.
   const DME = window.DeviceMotionEvent;
-  const startMotion = () => window.addEventListener('devicemotion', onMotion);
+  let motionOn = false;
+  let asked = false;
+
+  const startMotion = () => {
+    if (motionOn) return;
+    motionOn = true;
+    window.addEventListener('devicemotion', onMotion);
+  };
+
   const askMotion = async () => {
+    if (asked) return;
+    asked = true;
     window.removeEventListener('click', askMotion);
+    window.removeEventListener('touchend', askMotion);
     try {
-      if ((await DME.requestPermission()) === 'granted') startMotion();
-    } catch {
-      // hindi pinayagan o hindi suportado
+      const res = await DME.requestPermission();
+      if (res === 'granted') startMotion();
+      else console.warn('[shake] denied ang motion permission:', res);
+    } catch (err) {
+      console.warn('[shake] hindi nakuha ang motion permission:', err);
     }
   };
-  if (typeof DME?.requestPermission === 'function') window.addEventListener('click', askMotion);
-  else startMotion();
+
+  if (typeof DME?.requestPermission === 'function') {
+    // Dalawang event para tiyak na may user gesture sa iOS
+    window.addEventListener('click', askMotion);
+    window.addEventListener('touchend', askMotion, { passive: true });
+  } else {
+    startMotion();
+  }
 
   const render = (alpha) => {
     for (const it of items) {
@@ -391,6 +435,7 @@ function setupPhysics(container) {
     window.removeEventListener('blur', onUp);
     window.removeEventListener('devicemotion', onMotion);
     window.removeEventListener('click', askMotion);
+    window.removeEventListener('touchend', askMotion);
     Engine.clear(engine);
   };
 }

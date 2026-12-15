@@ -144,7 +144,7 @@ const Landing = () => {
             darkMode ? 'text-white' : 'text-black'
           }`}
         >
-          Christian Pretista
+          Christian Pretista Heje
         </p>
 
         <h1
@@ -171,7 +171,7 @@ const Landing = () => {
               <line x1="20" y1="16" x2="20" y2="22" />
               <line x1="17" y1="19" x2="23" y2="19" />
             </svg>
-            <span>AI Engineer</span>
+            <span>Developer</span>
           </span>
         </h1>
 
