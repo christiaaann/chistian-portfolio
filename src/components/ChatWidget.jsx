@@ -217,7 +217,7 @@ const ChatWidget = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-   if (!input.trim() || isTyping || liveMode === 'requesting') return;
+    if (!input.trim() || isTyping || liveMode === 'requesting') return;
 
     sendMessage();
     setShowEmojiRow(false);
@@ -247,30 +247,32 @@ const ChatWidget = () => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end">
+    <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end">
       {/* Main Chat Panel */}
       <div
-        className={`mb-3 w-[350px] sm:w-[390px] origin-bottom-right rounded-3xl backdrop-blur-xl transition-all duration-300 ease-out overflow-hidden ${
+        className={`mb-3 w-[350px] sm:w-[390px] origin-bottom-right rounded-3xl backdrop-blur-xl transition-all duration-300 ease-out overflow-hidden tt:fixed tt:inset-0 tt:z-50 tt:mb-0 tt:flex tt:h-dvh tt:w-screen tt:flex-col tt:rounded-none ${
           darkMode
             ? 'bg-zinc-900/95 border border-white/10 text-zinc-100 shadow-[0_20px_50px_rgba(0,0,0,0.65)]'
             : 'bg-white/95 border border-black/10 text-zinc-800 shadow-[0_20px_50px_rgba(0,0,0,0.1)]'
         } ${
           isOpen
             ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 scale-95 translate-y-3 pointer-events-none h-0 mb-0'
+            : 'opacity-0 scale-95 translate-y-3 pointer-events-none h-0 mb-0 tt:hidden'
         }`}
       >
         {/* LiveChat Header (Pinalit sa lumang Header) */}
-        <LiveChat 
-            darkMode={darkMode} 
-            mode={liveMode}
-            onRequest={requestLive}
-            onEnd={endLive}
-            cooldownLeft={cooldownLeft}
-            />
+        <LiveChat
+          darkMode={darkMode}
+          mode={liveMode}
+          onRequest={requestLive}
+          onEnd={endLive}
+          cooldownLeft={cooldownLeft}
+          onClose={toggleChat}
+        />
+
 
         {/* Messages Area */}
-        <div className="h-64 overflow-y-auto px-2 py-4 space-y-3 text-[13px] leading-relaxed">
+        <div className="h-64 tt:h-auto tt:flex-1 overflow-y-auto px-2 py-4 space-y-3 text-[13px] leading-relaxed">
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
 
@@ -281,12 +283,12 @@ const ChatWidget = () => {
                     isUser ? 'justify-end' : 'justify-start'
                   }`}
                 >
-            {!isUser &&
-              (msg.owner ? (
-                <HumanAvatar />
-              ) : (
-                <BlobAvatar mode={msg.id === lastAiId ? mode : 'idle'} />
-              ))}
+                  {!isUser &&
+                    (msg.owner ? (
+                      <HumanAvatar />
+                    ) : (
+                      <BlobAvatar mode={msg.id === lastAiId ? mode : 'idle'} />
+                    ))}
 
                   <div
                     className={`min-w-0 max-w-[82%] rounded-2xl px-4 py-2.5 text-left break-words ${
@@ -317,33 +319,33 @@ const ChatWidget = () => {
           })}
 
           {/* Typing Indicator */}
-        {isTyping && (
-          <div className="flex items-center justify-start gap-2">
-            <BlobAvatar mode="thinking" />
+          {isTyping && (
+            <div className="flex items-center justify-start gap-2">
+              <BlobAvatar mode="thinking" />
 
-            <div
-              role="status"
-              aria-label="Typing"
-              className={`flex items-center gap-1 rounded-2xl px-4 py-3 ${
-                darkMode ? 'text-zinc-300' : 'text-zinc-500'
-              }`}
-            >
-              {[0, 1, 2].map((dot) => (
-                <span
-                  key={dot}
-                  className="h-1.5 w-1.5 rounded-full bg-current animate-bounce"
-                  style={{ animationDelay: `${dot * 150}ms` }}
-                />
-              ))}
+              <div
+                role="status"
+                aria-label="Typing"
+                className={`flex items-center gap-1 rounded-2xl px-4 py-3 ${
+                  darkMode ? 'text-zinc-300' : 'text-zinc-500'
+                }`}
+              >
+                {[0, 1, 2].map((dot) => (
+                  <span
+                    key={dot}
+                    className="h-1.5 w-1.5 rounded-full bg-current animate-bounce"
+                    style={{ animationDelay: `${dot * 150}ms` }}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
           <div ref={messagesEndRef} />
         </div>
 
         {/* Quick Prompts */}
-       {liveMode === 'ai' && aiCount <= 2 && (
+        {liveMode === 'ai' && aiCount <= 2 && (
           <div className="px-5 pb-2 flex flex-wrap gap-1.5">
             {quickPrompts.map((prompt) => (
               <button
@@ -363,7 +365,7 @@ const ChatWidget = () => {
         )}
 
         {/* Inquiry Button */}
-       {liveMode === 'ai' && aiCount <= 2 && (
+        {liveMode === 'ai' && aiCount <= 2 && (
           <div className="px-5 pb-2">
             <button
               type="button"
@@ -383,7 +385,7 @@ const ChatWidget = () => {
         )}
 
         {/* Composer */}
-        <div className="px-4 pb-3 pt-1">
+        <div className="px-4 pb-3 pt-1 tt:pb-4">
           <form
             onSubmit={handleSubmit}
             className={`rounded-2xl border p-3.5 transition-colors ${
@@ -403,7 +405,7 @@ const ChatWidget = () => {
                   ? 'Message Christian directly...'
                   : 'Ask anything about projects, stack, or work...'
               }
-              className={`w-full resize-none bg-transparent text-[13px] leading-snug outline-none ${
+              className={`w-full resize-none bg-transparent text-[13px] tt:text-base leading-snug outline-none ${
                 darkMode
                   ? 'text-zinc-100 placeholder:text-zinc-500'
                   : 'text-zinc-800 placeholder:text-zinc-400'
@@ -465,7 +467,7 @@ const ChatWidget = () => {
                       : 'bg-zinc-900 text-white hover:bg-zinc-800'
                   }`}
                 >
-                <Send size={15} />
+                  <Send size={15} />
                 </button>
               </div>
             </div>
