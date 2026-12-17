@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import profile from '../assets/profile.jpg';
-
 import { useTheme } from '../context/ThemeContext';
 import { useProfileNotes } from '../hooks/useProfileNotes';
 import MyrleLogo from '../assets/myrtlelogo.png'
 import BONITA from '../assets/BONITA.png'
 import Me from '../assets/me.png';
-
+import profile from '../assets/profile.png';
 const StreetLampGlow = () => {
   return (
     <div className="street-lamp-scene is-active" aria-hidden="true">

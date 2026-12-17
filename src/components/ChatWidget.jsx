@@ -1,9 +1,10 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { usePortfolioChat } from '../hooks/usePortfolioChat';
 import BlobAnimation from './BlobAnimation';
 import DynamicForm from './DynamicForm';
+import LiveChat, { HumanAvatar } from './LiveChat';
+import { Send } from 'lucide-react';
 
 const MAX_CHARS = 2000;
 const MAX_TEXTAREA_HEIGHT = 128;
@@ -130,6 +131,11 @@ const ChatWidget = () => {
     sendMessage,
     quickPrompts,
     messagesEndRef,
+    liveMode,
+    requestLive,
+    endLive,
+    cooldownLeft,
+    aiCount,
   } = usePortfolioChat();
 
   const [showEmojiRow, setShowEmojiRow] = useState(false);
@@ -167,7 +173,6 @@ const ChatWidget = () => {
     adjustTextareaHeight();
   }, [input, isOpen]);
 
-  // User typing detection
   useEffect(() => {
     clearTimeout(offTimer.current);
 
@@ -194,7 +199,6 @@ const ChatWidget = () => {
     return () => clearTimeout(offTimer.current);
   }, [input]);
 
-  // Cleanup timers
   useEffect(() => {
     return () => {
       clearTimeout(onTimer.current);
@@ -213,7 +217,7 @@ const ChatWidget = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!input.trim() || isTyping) return;
+   if (!input.trim() || isTyping || liveMode === 'requesting') return;
 
     sendMessage();
     setShowEmojiRow(false);
@@ -234,9 +238,7 @@ const ChatWidget = () => {
 
   const handleAddEmoji = (emoji) => {
     setInput((prev) => (prev + emoji).slice(0, MAX_CHARS));
-
     setShowEmojiRow(false);
-
     requestAnimationFrame(adjustTextareaHeight);
   };
 
@@ -246,7 +248,6 @@ const ChatWidget = () => {
 
   return (
     <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end">
-
       {/* Main Chat Panel */}
       <div
         className={`mb-3 w-[350px] sm:w-[390px] origin-bottom-right rounded-3xl backdrop-blur-xl transition-all duration-300 ease-out overflow-hidden ${
@@ -259,24 +260,17 @@ const ChatWidget = () => {
             : 'opacity-0 scale-95 translate-y-3 pointer-events-none h-0 mb-0'
         }`}
       >
-
-        {/* Header */}
-        <div
-          className={`flex items-center justify-between px-5 py-3.5 border-b ${
-            darkMode ? 'border-white/10' : 'border-zinc-200/70'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-500">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Online
-            </span>
-          </div>
-        </div>
+        {/* LiveChat Header (Pinalit sa lumang Header) */}
+        <LiveChat 
+            darkMode={darkMode} 
+            mode={liveMode}
+            onRequest={requestLive}
+            onEnd={endLive}
+            cooldownLeft={cooldownLeft}
+            />
 
         {/* Messages Area */}
         <div className="h-64 overflow-y-auto px-2 py-4 space-y-3 text-[13px] leading-relaxed">
-
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
 
@@ -287,11 +281,12 @@ const ChatWidget = () => {
                     isUser ? 'justify-end' : 'justify-start'
                   }`}
                 >
-                  {!isUser && (
-                    <BlobAvatar
-                      mode={msg.id === lastAiId ? mode : 'idle'}
-                    />
-                  )}
+            {!isUser &&
+              (msg.owner ? (
+                <HumanAvatar />
+              ) : (
+                <BlobAvatar mode={msg.id === lastAiId ? mode : 'idle'} />
+              ))}
 
                   <div
                     className={`min-w-0 max-w-[82%] rounded-2xl px-4 py-2.5 text-left break-words ${
@@ -321,38 +316,34 @@ const ChatWidget = () => {
             );
           })}
 
-          {/* AI Three-Dot Typing Indicator */}
-          {isTyping && (
-            <div className="flex items-center justify-start">
-              <BlobAvatar mode="thinking" />
+          {/* Typing Indicator */}
+        {isTyping && (
+          <div className="flex items-center justify-start gap-2">
+            <BlobAvatar mode="thinking" />
 
-              <div
-                role="status"
-                aria-label="AI is typing"
-                className={`flex items-center gap-1 rounded-2xl px-4 py-3 ${
-                  darkMode
-                    ? ' text-zinc-300'
-                    : ' text-zinc-500'
-                }`}
-              >
-                {[0, 1, 2].map((dot) => (
-                  <span
-                    key={dot}
-                    className="h-1.5 w-1.5 rounded-full bg-current animate-bounce"
-                    style={{
-                      animationDelay: `${dot * 150}ms`,
-                    }}
-                  />
-                ))}
-              </div>
+            <div
+              role="status"
+              aria-label="Typing"
+              className={`flex items-center gap-1 rounded-2xl px-4 py-3 ${
+                darkMode ? 'text-zinc-300' : 'text-zinc-500'
+              }`}
+            >
+              {[0, 1, 2].map((dot) => (
+                <span
+                  key={dot}
+                  className="h-1.5 w-1.5 rounded-full bg-current animate-bounce"
+                  style={{ animationDelay: `${dot * 150}ms` }}
+                />
+              ))}
             </div>
-          )}
+          </div>
+        )}
 
           <div ref={messagesEndRef} />
         </div>
 
         {/* Quick Prompts */}
-        {messages.length <= 2 && (
+       {liveMode === 'ai' && aiCount <= 2 && (
           <div className="px-5 pb-2 flex flex-wrap gap-1.5">
             {quickPrompts.map((prompt) => (
               <button
@@ -372,22 +363,24 @@ const ChatWidget = () => {
         )}
 
         {/* Inquiry Button */}
-        {messages.length <= 2 && (
-        <div className="px-5 pb-2">
-          <button
-            type="button"
-            onClick={() => sendMessage('I would like to inquire about a project.')}
-            disabled={isTyping}
-            className={`w-full rounded-xl py-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              darkMode
-                ? 'bg-white/5 text-zinc-300 border border-white/10 hover:bg-zinc-200/10'
-                : 'bg-zinc-100  hover:bg-zinc-200'
-            }`}
-          >
-            Inquire about a project
-          </button>
-        </div>
-)}
+       {liveMode === 'ai' && aiCount <= 2 && (
+          <div className="px-5 pb-2">
+            <button
+              type="button"
+              onClick={() =>
+                sendMessage('I would like to inquire about a project.')
+              }
+              disabled={isTyping || liveMode !== 'ai'}
+              className={`w-full rounded-xl py-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                darkMode
+                  ? 'bg-white/5 text-zinc-300 border border-white/10 hover:bg-zinc-200/10'
+                  : 'bg-zinc-100 hover:bg-zinc-200'
+              }`}
+            >
+              Inquire about a project
+            </button>
+          </div>
+        )}
 
         {/* Composer */}
         <div className="px-4 pb-3 pt-1">
@@ -405,7 +398,11 @@ const ChatWidget = () => {
               value={input}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              placeholder="Ask anything about projects, stack, or work..."
+              placeholder={
+                liveMode === 'live'
+                  ? 'Message Christian directly...'
+                  : 'Ask anything about projects, stack, or work...'
+              }
               className={`w-full resize-none bg-transparent text-[13px] leading-snug outline-none ${
                 darkMode
                   ? 'text-zinc-100 placeholder:text-zinc-500'
@@ -460,7 +457,7 @@ const ChatWidget = () => {
 
                 <button
                   type="submit"
-                  disabled={!input.trim() || isTyping}
+                  disabled={!input.trim() || isTyping || liveMode === 'requesting'}
                   aria-label="Send message"
                   className={`h-8 w-8 rounded-full flex items-center justify-center transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                     darkMode
@@ -468,16 +465,7 @@ const ChatWidget = () => {
                       : 'bg-zinc-900 text-white hover:bg-zinc-800'
                   }`}
                 >
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                  >
-                    <line x1="12" y1="19" x2="12" y2="5" />
-                    <polyline points="5 12 12 5 19 12" />
-                  </svg>
+                <Send size={15} />
                 </button>
               </div>
             </div>

@@ -1,7 +1,22 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
 
-// Backend URL. Sa local: http://localhost:3001. Sa deployment: URL ng Render o Railway.
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const COOLDOWN_KEY = 'portfolio_last_live_request';
+const COOLDOWN_MS = 2 * 60 * 1000;
 
 const INITIAL_MESSAGES = [
   {
@@ -11,18 +26,88 @@ const INITIAL_MESSAGES = [
   },
 ];
 
-const QUICK_PROMPTS = [
-  'Tech stack?',
-  'Recent projects',
-  'Open for work?',
-];
+const QUICK_PROMPTS = ['Tech stack?', 'Recent projects', 'Open for work?'];
+
+// Kapag hindi sumagot sa loob ng 10 segundo, magpapakita ng error
+const withTimeout = (promise, ms = 10000) =>
+  Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('timeout')), ms)
+    ),
+  ]);
+
+// Nagbabalik ng kasalukuyang user, o null. Hindi nag-s-sign in.
+const waitForAuth = () =>
+  new Promise((resolve) => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      unsub();
+      resolve(user);
+    });
+  });
+
+// Mag-sign in ng anonymous kung wala pa
+const ensureUser = async () => {
+  const current = await waitForAuth();
+  if (current) return current;
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+};
 
 export const usePortfolioChat = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState(INITIAL_MESSAGES);
+  const [aiMessages, setAiMessages] = useState(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+
+  // Isang usapan kada visitor. Ang document ID ay ang uid niya.
+  const [chatId, setChatId] = useState(null);
+  const [liveStatus, setLiveStatus] = useState(null); // 'requesting' | 'live' | null
+  const [liveMessages, setLiveMessages] = useState([]);
+
+  // Cooldown na naka-save sa localStorage, may countdown
+  const [lastRequestAt, setLastRequestAt] = useState(
+    () => Number(localStorage.getItem(COOLDOWN_KEY) || 0)
+  );
+  const [now, setNow] = useState(() => Date.now());
+
   const messagesEndRef = useRef(null);
+
+  const liveMode = liveStatus ?? 'ai';
+  const cooldownLeft = Math.max(
+    0,
+    Math.ceil((COOLDOWN_MS - (now - lastRequestAt)) / 1000)
+  );
+  const cooling = cooldownLeft > 0;
+
+  useEffect(() => {
+    if (!cooling) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [cooling]);
+
+  // Pinagsasama ang AI at live na mensahe, ayon sa oras
+  const messages = useMemo(() => {
+    const ai = aiMessages.map((m) => ({
+      ...m,
+      at: typeof m.id === 'number' ? m.id : 0,
+    }));
+    const live = liveMessages.map((m) => ({
+      id: m.id,
+      role: m.role === 'visitor' ? 'user' : 'assistant',
+      text: m.text,
+      owner: m.role === 'owner',
+      at: m.createdAt?.toMillis?.() ?? Date.now(),
+    }));
+    return [...ai, ...live].sort((a, b) => a.at - b.at);
+  }, [aiMessages, liveMessages]);
+
+  // Idinadagdag ang AI message, may natatanging ID
+  const pushAi = (msg) =>
+    setAiMessages((prev) => [
+      ...prev,
+      { id: Date.now() + Math.random(), role: 'assistant', ...msg },
+    ]);
 
   useEffect(() => {
     if (isOpen) {
@@ -30,48 +115,184 @@ export const usePortfolioChat = () => {
     }
   }, [messages, isTyping, isOpen]);
 
+  // Ibalik ang usapan kung may chat na ang visitor na ito.
+  // Hindi nag-s-sign in dito, kaya walang bagong anonymous account sa bawat bisita.
+  useEffect(() => {
+    (async () => {
+      try {
+        const user = await withTimeout(waitForAuth());
+        if (!user) return;
+        const snap = await withTimeout(getDoc(doc(db, 'chats', user.uid)));
+        if (snap.exists()) setChatId(user.uid);
+      } catch (error) {
+        // Normal ang permission-denied kung wala pang chat ang visitor
+        if (error.code !== 'permission-denied') {
+          console.error('[live] resume failed:', error);
+        }
+      }
+    })();
+  }, []);
+
+  // Realtime: status at mensahe ng usapan
+  useEffect(() => {
+    if (!chatId) return;
+
+    const unsubChat = onSnapshot(
+      doc(db, 'chats', chatId),
+      (snap) => {
+      const data = snap.data();
+      if (!data) {
+        // Binura ng admin, bumalik sa AI mode
+        setLiveStatus(null);
+        setLiveMessages([]);
+        return;
+      }
+      setLiveStatus(data.status === 'ended' ? null : data.status);
+    },
+      (error) => console.error('[live] chat listener:', error)
+    );
+
+    const unsubMessages = onSnapshot(
+      query(
+        collection(db, 'chats', chatId, 'messages'),
+        orderBy('createdAt', 'asc')
+      ),
+      (snap) =>
+        setLiveMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (error) => console.error('[live] messages listener:', error)
+    );
+
+    return () => {
+      unsubChat();
+      unsubMessages();
+    };
+  }, [chatId]);
+
+  const requestLive = async () => {
+    if (liveMode !== 'ai' || isTyping || cooling) return;
+    console.log('[live] request clicked');
+
+    const preview = (
+      [...aiMessages].reverse().find((m) => m.role === 'user')?.text ?? ''
+    ).slice(0, 300);
+    const requestId = String(Date.now());
+
+    setLiveStatus('requesting');
+
+    try {
+      const user = await withTimeout(ensureUser());
+      console.log('[live] signed in:', user.uid);
+
+      // Iisang document bawat visitor. Bagong request = bagong status.
+      await withTimeout(
+        setDoc(
+          doc(db, 'chats', user.uid),
+          {
+            visitorUid: user.uid,
+            status: 'requesting',
+            preview,
+            requestedAt: serverTimestamp(),
+          },
+          { merge: true }
+        )
+      );
+      console.log('[live] request saved');
+
+      setChatId(user.uid);
+
+      // Cooldown lang kapag nagtagumpay ang request
+      const t = Date.now();
+      localStorage.setItem(COOLDOWN_KEY, String(t));
+      setLastRequestAt(t);
+      setNow(t);
+
+      fetch(`${API_URL}/api/live-request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chatId: user.uid, requestId, preview }),
+      }).catch((error) => console.error('[live] email request failed:', error));
+    } catch (error) {
+      console.error('[live] failed:', error.code || error.message);
+      setLiveStatus(null);
+      pushAi({
+        text: `Hindi ko maipadala ang request. (${error.code || error.message})`,
+        error: true,
+      });
+    }
+  };
+
+  // Bumalik agad sa AI, kahit mabagal o pumalya ang server.
+  // Ito ang Cancel habang requesting, at End Live habang live.
+  const endLive = async () => {
+    const id = chatId;
+    setLiveStatus(null);
+    if (!id) return;
+
+    try {
+      await withTimeout(updateDoc(doc(db, 'chats', id), { status: 'ended' }));
+    } catch (error) {
+      console.error('[live] end failed:', error);
+    }
+  };
+
+  const sendLive = async (text) => {
+    if (!chatId) return;
+    try {
+      await addDoc(collection(db, 'chats', chatId, 'messages'), {
+        role: 'visitor',
+        text: text.slice(0, 1000),
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error('[live] send failed:', error);
+    }
+  };
+
   const sendMessage = async (textOverride) => {
     const trimmed = (textOverride ?? input).trim();
-    if (!trimmed || isTyping) return;
+    if (!trimmed || isTyping || liveMode === 'requesting') return;
+
+    if (!textOverride) setInput('');
+
+    // Kapag live na, sa owner mapupunta ang mensahe, hindi sa AI
+    if (liveMode === 'live') {
+      await sendLive(trimmed);
+      return;
+    }
 
     const userMsg = { id: Date.now(), role: 'user', text: trimmed };
-    const updatedMessages = [...messages, userMsg];
+    const updatedMessages = [...aiMessages, userMsg];
 
-    setMessages(updatedMessages);
-    if (!textOverride) setInput('');
+    setAiMessages(updatedMessages);
     setIsTyping(true);
+
+
+    const history = updatedMessages
+      .filter((m) => !m.error)
+      .map(({ role, text }) => ({ role, text }));
 
     try {
       const res = await fetch(`${API_URL}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: updatedMessages.map(({ role, text }) => ({ role, text })),
-        }),
+        body: JSON.stringify({ messages: history }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Request failed');
+      if (!res.ok) {
+        throw Object.assign(new Error(data?.error || 'Request failed'), {
+          status: res.status,
+        });
+      }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          role: 'assistant',
-          text: data.reply,
-          form: data.form ?? null,
-        },
-      ]);
+      pushAi({ text: data.reply, form: data.form ?? null });
     } catch (error) {
       console.error('Chat Error:', error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          role: 'assistant',
-          text: 'Error',
-        },
-      ]);
+      const text =
+        error.status === 429
+          ? error.message
+          : 'May error sa chatbot. Subukan ulit mamaya.';
+      pushAi({ text, error: true });
     } finally {
       setIsTyping(false);
     }
@@ -85,6 +306,11 @@ export const usePortfolioChat = () => {
     setInput,
     isTyping,
     sendMessage,
+    liveMode,
+    requestLive,
+    endLive,
+    cooldownLeft,
+    aiCount: aiMessages.length,
     quickPrompts: QUICK_PROMPTS,
     messagesEndRef,
   };
