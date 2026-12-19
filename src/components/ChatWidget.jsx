@@ -136,6 +136,7 @@ const ChatWidget = () => {
     endLive,
     cooldownLeft,
     aiCount,
+    presence,
   } = usePortfolioChat();
 
   const [showEmojiRow, setShowEmojiRow] = useState(false);
@@ -268,6 +269,7 @@ const ChatWidget = () => {
           onEnd={endLive}
           cooldownLeft={cooldownLeft}
           onClose={toggleChat}
+          presence={presence}
         />
 
 

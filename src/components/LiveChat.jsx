@@ -12,15 +12,52 @@ export const HumanAvatar = () => (
 const formatTime = (s) =>
   `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+// Mensahe kapag hindi available si Christian
+const BLOCKED_TEXT = {
+  busy: 'Busy ngayon si Christian. Puwede mo pa rin akong tanungin dito.',
+  offline: 'Offline ngayon si Christian. Puwede mo pa rin akong tanungin dito.',
+};
+
 // mode: 'ai' | 'requesting' | 'live'
+// presence: 'available' | 'busy' | 'offline', galing sa owner
 const LiveChat = ({
   darkMode,
   mode,
+  presence = 'available',
   cooldownLeft = 0,
   onRequest,
   onEnd,
   onClose,
 }) => {
+  const canRequest = presence === 'available';
+  const blocked = mode === 'ai' && !canRequest;
+  const disabled = !canRequest || cooldownLeft > 0;
+
+  let buttonLabel = 'Request Live Chat';
+  if (!canRequest) {
+    buttonLabel = presence === 'busy' ? 'Busy ' : 'Offline';
+  } else if (cooldownLeft > 3600) {
+    buttonLabel = 'Limit Reached. Contact 09946820342';
+  } else if (cooldownLeft > 0) {
+    buttonLabel = `Wait for ${formatTime(cooldownLeft)}`;
+  }
+
+  // Kulay ng dot sa loob ng button
+  const buttonDot = !canRequest ? (
+    <span
+      className={`relative inline-flex h-2 w-2 rounded-full ${
+        presence === 'busy' ? 'bg-amber-500' : 'bg-zinc-400'
+      }`}
+    />
+  ) : cooldownLeft > 0 ? (
+    <span className="relative inline-flex h-2 w-2 rounded-full bg-zinc-400" />
+  ) : (
+    <>
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
+      <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+    </>
+  );
+
   return (
     <>
       <div
@@ -34,39 +71,12 @@ const LiveChat = ({
             : 'border-zinc-200/70'
         }`}
       >
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="relative flex h-2 w-2">
-            <span
-              className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                mode === 'requesting' ? 'bg-amber-400' : 'bg-emerald-400'
-              }`}
-            />
-            <span
-              className={`relative inline-flex h-2 w-2 rounded-full ${
-                mode === 'requesting' ? 'bg-amber-500' : 'bg-emerald-500'
-              }`}
-            />
-          </span>
-
-          <span
-            className={`text-xs font-medium ${
-              mode === 'requesting' ? 'text-amber-500' : 'text-emerald-500'
-            }`}
-          >
-            {mode === 'live'
-              ? 'Live with Christian'
-              : mode === 'requesting'
-              ? 'Requesting...'
-              : 'Online'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
+        <div className="flex w-full justify-between pr-2 gap-2">
           {mode === 'ai' && (
             <button
               type="button"
               onClick={onRequest}
-              disabled={cooldownLeft > 0}
+              disabled={disabled}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium tabular-nums transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                 darkMode
                   ? 'border-white/10 bg-white/10 text-zinc-200 hover:bg-emerald-500/20 hover:text-emerald-300'
@@ -74,9 +84,8 @@ const LiveChat = ({
               }`}
             >
               <Users size={14} />
-              {cooldownLeft > 0
-                ? `Wait for ${formatTime(cooldownLeft)}`
-                : 'Request Live Chat'}
+              {buttonLabel}
+              <span className="relative flex h-2 w-2 shrink-0">{buttonDot}</span>
             </button>
           )}
 
@@ -125,6 +134,18 @@ const LiveChat = ({
         </div>
       </div>
 
+      {blocked && (
+        <div
+          className={`border-b px-4 py-2 text-center text-[11px] ${
+            darkMode
+              ? 'border-white/10 bg-white/5 text-zinc-300'
+              : 'border-zinc-200 bg-zinc-50 text-zinc-600'
+          }`}
+        >
+          {BLOCKED_TEXT[presence]}
+        </div>
+      )}
+
       {mode !== 'ai' && (
         <div
           className={`border-b px-4 py-2 text-center text-[11px] ${
@@ -146,4 +167,4 @@ const LiveChat = ({
   );
 };
 
-export default LiveChat;
+export default LiveChat;  

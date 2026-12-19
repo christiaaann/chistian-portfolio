@@ -16,10 +16,11 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  setDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
-import { Trash2 } from 'lucide-react';
+import { Trash2, User2Icon } from 'lucide-react';
 
 const OWNER_EMAIL = 'christianheje001@gmail.com';
 
@@ -193,7 +194,7 @@ const formatTimeRange = (ts) => {
   return `Started at ${start}`;
 };
 
-// Bawat request ay may sariling key, kahit paulit-ulit ang iisang visitor
+// Bawat request ay may saripacingling key, kahit paulit-ulit ang iisang visitor
 const requestKey = (c) => `${c.id}:${c.requestedAt?.toMillis?.() ?? 0}`;
 
 const Admin = () => {
@@ -207,6 +208,7 @@ const Admin = () => {
   const [search, setSearch] = useState('');
   const [activeNav, setActiveNav] = useState('all');
   const [error, setError] = useState('');
+  const [presence, setPresence] = useState('available');
   const bottomRef = useRef(null);
   const seenRequestsRef = useRef(new Set());
 
@@ -214,7 +216,9 @@ const Admin = () => {
   const selected = chats.find((c) => c.id === selectedId) ?? null;
   const selectedProfile = selected ? getVisitorProfile(selected.id) : null;
   const pendingCount = chats.filter((c) => c.status === 'requesting').length;
-
+  const liveActive = chats.some(
+  (c) => c.status === 'live' || c.status === 'requesting'
+);
   const filteredChats = chats.filter((c) => {
     const profile = getVisitorProfile(c.id);
     const matchesNav = activeNav === 'all' || c.status === activeNav;
@@ -227,6 +231,16 @@ const Admin = () => {
   });
 
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
+
+  // Status ng availability, realtime
+  useEffect(() => {
+    if (!isOwner) return;
+    return onSnapshot(
+      doc(db, 'settings', 'status'),
+      (snap) => setPresence(snap.data()?.state ?? 'available'),
+      (err) => setError(err.message)
+    );
+  }, [isOwner]);
 
   // Listahan ng chats, realtime. Kusang bubuksan ang bagong request.
   useEffect(() => {
@@ -367,6 +381,25 @@ const Admin = () => {
       setError(err.message);
     }
   };
+
+
+const changePresence = async (state) => {
+  if (state !== 'available' && liveActive) {
+    setError('Tapusin muna ang live chat bago mag-Busy o Offline.');
+    return;
+  }
+
+  setPresence(state);
+  try {
+    await setDoc(
+      doc(db, 'settings', 'status'),
+      { state, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+  } catch (err) {
+    setError(err.message);
+  }
+};
 
   const sendReply = async (e) => {
     e.preventDefault();
@@ -663,7 +696,32 @@ const Admin = () => {
                 </svg>
                 <span>{todayBadge}</span>
               </div>
+                
+            <div className="flex items-center gap-1 rounded-full bg-[#f5f5f7] p-1">
+              {[
+                { key: 'available', label: 'Available', on: 'bg-green-500 text-white shadow-lg' },
+                { key: 'busy', label: 'Busy', on: 'bg-amber-500 text-white' },
+                { key: 'offline', label: 'Offline', on: 'bg-zinc-500 text-white' },
+              ].map((s) => {
+                const locked = s.key !== 'available' && liveActive;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => changePresence(s.key)}
+                    disabled={locked}
+                    title={locked ? 'May active na live chat' : undefined}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      presence === s.key ? s.on : 'text-slate-500 hover:text-[#141736]'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
             </div>
+            </div>
+            
 
             <div className="flex flex-1 items-center justify-end gap-2.5 tt:w-full tt:flex-none tt:justify-between">
               <div className="relative w-full max-w-xs tt:max-w-none tt:flex-1">
@@ -931,20 +989,8 @@ const Admin = () => {
               <div className="rounded-[28px] bg-white p-6 shadow-[0_8px_30px_rgba(20,23,54,0.03)] pp:p-5 tt:rounded-[22px] tt:p-4 ss:p-3.5">
                 <div className="mb-5 flex items-center justify-between tt:mb-3.5">
                   <h3 className="text-base font-bold text-[#141736] tt:text-sm">Queue</h3>
-                  <span className="flex items-center gap-1.5 rounded-full bg-[#eef4ff] px-3 py-1 text-xs font-semibold text-[#3b82f6]">
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                      />
-                    </svg>
+                  <span className="flex items-center gap-1.5 rounded-full bg-[#f5f5f7] px-3 py-1 text-xs font-semibold">
+                    <User2Icon size={15} />
                     {filteredChats.length}
                   </span>
                 </div>

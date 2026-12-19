@@ -103,8 +103,9 @@ const Home = () => {
         )}
       </div>
 
-      <ChatWidget />
-      <PhysicsTags />
+     <ChatWidget />
+
+    {activeTab === 'home' && <PhysicsTags />}
     </div>
   )
 }
