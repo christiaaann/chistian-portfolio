@@ -57,6 +57,20 @@ const INITIAL_MESSAGES = [
   },
 ];
 
+
+const AI_KEY = 'portfolio_ai_messages';
+
+const loadAiMessages = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AI_KEY));
+    if (!Array.isArray(saved) || saved.length === 0) return INITIAL_MESSAGES;
+    // Tinatanggal ang form para hindi maulit ang lumang form pagkatapos mag-refresh
+    return saved.map((m) => ({ ...m, form: null }));
+  } catch {
+    return INITIAL_MESSAGES;
+  }
+};
+
 const QUICK_PROMPTS = ['Tech stack?', 'Recent projects', 'Open for work?'];
 
 // Kapag hindi sumagot sa loob ng oras, magpapakita ng error
@@ -93,7 +107,7 @@ const formatWait = (sec) =>
 
 export const usePortfolioChat = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [aiMessages, setAiMessages] = useState(INITIAL_MESSAGES);
+  const [aiMessages, setAiMessages] = useState(loadAiMessages);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
@@ -141,6 +155,11 @@ const [limitUntil, setLimitUntil] = useState(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [cooling]);
+
+
+  useEffect(() => {
+  localStorage.setItem(AI_KEY, JSON.stringify(aiMessages.slice(-40)));
+}, [aiMessages]);
 
   // Pinagsasama ang AI at live na mensahe, ayon sa oras
   const messages = useMemo(() => {
