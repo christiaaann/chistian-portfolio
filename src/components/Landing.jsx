@@ -169,7 +169,7 @@ const Landing = () => {
               <line x1="20" y1="16" x2="20" y2="22" />
               <line x1="17" y1="19" x2="23" y2="19" />
             </svg>
-            <span>Developer</span>
+            <span> AIDeveloper</span>
           </span>
         </h1>
 

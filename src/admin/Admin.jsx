@@ -22,6 +22,9 @@ import {
 import { auth, db } from '../lib/firebase';
 import { Trash2, User2Icon } from 'lucide-react';
 
+import DocumentsPanel from '../components/DocumentsPanel';
+
+
 const OWNER_EMAIL = 'christianheje001@gmail.com';
 
 const STATUS_DOT = {
@@ -200,6 +203,7 @@ const requestKey = (c) => `${c.id}:${c.requestedAt?.toMillis?.() ?? 0}`;
 const Admin = () => {
   const [user, setUser] = useState(undefined);
   const [chats, setChats] = useState([]);
+  const [dot, setdots] = useState(false)
   const [selectedId, setSelectedId] = useState(
     () => new URLSearchParams(window.location.search).get('chat')
   );
@@ -476,10 +480,15 @@ const changePresence = async (state) => {
     );
   }
 
-  const todayBadge = new Date().toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-  });
+    if (activeNav === 'docs') {
+    return <DocumentsPanel onBack={() => setActiveNav('all')} />;
+  }
+
+const todayBadge = new Date().toLocaleDateString('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
 
   const navItems = [
     {
@@ -525,6 +534,18 @@ const changePresence = async (state) => {
           strokeLinecap="round"
           strokeLinejoin="round"
           d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+        />
+      ),
+    },
+
+        {
+      key: 'docs',
+      label: 'Documents',
+      icon: (
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
         />
       ),
     },
@@ -699,7 +720,7 @@ const changePresence = async (state) => {
                 
             <div className="flex items-center gap-1 rounded-full bg-[#f5f5f7] p-1">
               {[
-                { key: 'available', label: 'Available', on: 'bg-green-500 text-white shadow-lg' },
+                { key: 'available', label: 'Available', on: 'bg-green-500/80 text-white shadow-lg' },
                 { key: 'busy', label: 'Busy', on: 'bg-amber-500 text-white' },
                 { key: 'offline', label: 'Offline', on: 'bg-zinc-500 text-white' },
               ].map((s) => {
@@ -825,7 +846,7 @@ const changePresence = async (state) => {
               ) : (
                 <>
                   {/* Profile card */}
-                  <div className="relative rounded-[22px] px-6 py-6 text-center tt:rounded-[18px] tt:px-4 tt:py-4 ss:py-3.5">
+                  <div className="relative flex  items-center rounded-[22px]  text-center tt:rounded-[18px] tt:px-4 tt:py-4 ss:py-3.5">
                     <button
                       type="button"
                       onClick={closeChat}
@@ -834,22 +855,27 @@ const changePresence = async (state) => {
                     >
                       ✕
                     </button>
-
-                    <div className="relative mx-auto w-fit">
-                      <VisitorAvatar id={selected.id} size="lg" />
+                    
+                    <div className='flex gap-2 items-center'>
+                    <div className="relative w-fit">
+                      <VisitorAvatar id={selected.id} size="" />
                       <span
                         className={`absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#ececed] tt:h-3 tt:w-3 ${
                           STATUS_DOT[selected.status] ?? 'bg-slate-400'
                         }`}
                       />
                     </div>
-
-                    <h2 className="mt-3 text-base font-bold text-[#141736] tt:mt-2 tt:text-sm">
+                     
+                     <div className='flex flex-col'>
+                    <h2 className="text-sm text-left font-semibold text-[#141736] tt:mt-2 tt:text-sm">
                       {selectedProfile?.displayName}
                     </h2>
-                    <p className="text-xs text-slate-500 tt:text-[11px]">
-                      {selectedProfile?.handle} · Anonymous Visitor
+                    <p className="text-[11px] text-slate-500 tt:text-[11px]">
+                      {selectedProfile?.handle} · Anonymous Visito
                     </p>
+                   </div>                      
+                    </div>
+
 
                     <div className="mt-4 flex items-center justify-center gap-3 tt:mt-3 tt:gap-2">
                       {selected.status === 'requesting' && (
@@ -907,7 +933,7 @@ const changePresence = async (state) => {
                   </div>
 
                   {/* Messages */}
-                  <div className="max-h-[340px] flex-1 space-y-3 overflow-y-auto px-3 pb-2 tt:max-h-[280px] tt:px-1.5">
+                  <div className="max-h-[500px] flex-1 space-y-3 overflow-y-auto px-3 pb-2 tt:max-h-[280px] tt:px-1.5">
                     {messages.length === 0 && (
                       <p className="py-10 text-center text-xs text-slate-400">No messages yet.</p>
                     )}
