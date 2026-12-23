@@ -517,13 +517,12 @@ const ChatWidget = () => {
                   ? 'Message Christian directly...'
                   : 'Ask about projects, stack, or services...'
               }
-              className={`min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-sm leading-snug outline-none ${
+              className={`min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-base leading-snug outline-none ${
                 darkMode
                   ? 'text-zinc-100 placeholder:text-zinc-500'
                   : 'text-zinc-900 placeholder:text-zinc-400'
               }`}
             />
-
             <button
               type="submit"
               aria-label="Send message"
