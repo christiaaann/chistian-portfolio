@@ -407,7 +407,7 @@ export const usePortfolioChat = () => {
         });
       }
 
-      pushAi({ text: data.reply, form: data.form ?? null });
+            pushAi({ text: data.reply, form: data.form ?? null, sources: data.sources ?? [] });
     } catch (error) {
       console.error('Chat Error:', error);
       pushAi({

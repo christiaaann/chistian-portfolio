@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Users, X } from 'lucide-react';
+import { Send,FileText, Users, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { usePortfolioChat } from '../hooks/usePortfolioChat';
 import BlobAnimation from './BlobAnimation';
@@ -146,6 +146,12 @@ const ChatWidget = () => {
 
   const mode = isTyping ? 'thinking' : userTyping ? 'typing' : 'idle';
   const lastAiId = [...messages].reverse().find((m) => m.role !== 'user')?.id;
+
+  const sourceChip = `inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium ${
+    darkMode
+      ? 'border-teal-400/20 bg-teal-400/10 text-teal-300'
+      : 'bg-zinc-200'
+  }`;
 
   const t = darkMode
     ? {
@@ -391,7 +397,7 @@ const ChatWidget = () => {
         )}
 
         {/* Messages or empty state */}
-       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-3 text-[13.5px] leading-relaxed">
+     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3 text-[13.5px] leading-relaxed">
           {showEmpty ? (
             <div className="flex flex-1 flex-col justify-center">
               <svg
@@ -429,14 +435,30 @@ const ChatWidget = () => {
                           <BlobAvatar mode={msg.id === lastAiId ? mode : 'idle'} size={28} />
                         ))}
 
-                      <div
-                        className={`max-w-[80%] whitespace-pre-line break-words rounded-2xl px-4 py-2.5 text-left ${
-                          isUser ? `rounded-br-md ${t.bubbleUser}` : `rounded-bl-md ${t.bubbleAi}`
+                       <div
+                        className={`whitespace-pre-line break-words rounded-2xl px-4 py-2.5 text-left ${
+                          isUser
+                            ? `max-w-[88%] rounded-br-md ${t.bubbleUser}`
+                            : `max-w-[80%] rounded-bl-md ${t.bubbleAi}`
                         }`}
-                      >
+                      > 
                         {formatCleanMessage(msg.text)}
+
+                        {!isUser && msg.sources?.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1.5 whitespace-normal">
+                            {msg.sources.map((s) => (
+                              
+                              <span key={`${s.docId}-${s.page}`} className={sourceChip}>
+                                 Source:
+                                {/* <FileText size={13} className="shrink-0" /> */}
+                                <span className="truncate">{`${s.title}.pdf · p.${s.page}`}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
+
 
                     {msg.form && (
                       <div className="pl-10">
